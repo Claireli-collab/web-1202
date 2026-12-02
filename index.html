@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>可愛小熊鬧鐘 - Cute Bear Alarm</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Google Fonts: Fredoka 與 Noto Sans TC 營造圓潤可愛的字體風格 -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+TC:wght@500;700&display=swap" rel="stylesheet">
+    <!-- 引入 Tone.js 用於生成無需外部檔案的可愛鬧鐘鈴聲 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- 引入 Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Fredoka"', '"Noto Sans TC"', 'sans-serif'],
+                    },
+                    colors: {
+                        cream: '#FFFDF7',
+                        peach: '#FFB5A7',
+                        peachLight: '#FCD5CE',
+                        mint: '#B5EAD7',
+                        butter: '#FFDAC1',
+                        choco: '#5C4742',
+                        chocoLight: '#8C6D65',
+                    },
+                    animation: {
+                        'float': 'float 3s ease-in-out infinite',
+                        'ring-shake': 'ringShake 0.4s ease-in-out infinite',
+                        'ear-wiggle': 'earWiggle 2s ease-in-out infinite',
+                    },
+                    keyframes: {
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0px)' },
+                            '50%': { transform: 'translateY(-6px)' },
+                        },
+                        ringShake: {
+                            '0%, 100%': { transform: 'rotate(0deg) scale(1.05)' },
+                            '25%': { transform: 'rotate(-8deg) scale(1.08)' },
+                            '75%': { transform: 'rotate(8deg) scale(1.08)' },
+                        },
+                        earWiggle: {
+                            '0%, 100%': { transform: 'rotate(0deg)' },
+                            '50%': { transform: 'rotate(6deg)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-gradient-to-br from-peachLight/60 via-cream to-mint/40 min-h-screen text-choco flex flex-col items-center justify-center p-4 sm:p-6 selection:bg-peach selection:text-white">
+
+    <!-- 主容器卡片 -->
+    <main class="w-full max-w-md bg-white/90 backdrop-blur-md rounded-[2.5rem] shadow-[0_20px_50px_rgba(92,71,66,0.12)] border-4 border-white p-6 sm:p-8 flex flex-col items-center relative overflow-hidden">
+        
+        <!-- 裝飾背景圓點 -->
+        <div class="absolute -top-10 -left-10 w-32 h-32 bg-butter/40 rounded-full blur-xl pointer-events-none"></div>
+        <div class="absolute -bottom-10 -right-10 w-36 h-36 bg-mint/40 rounded-full blur-xl pointer-events-none"></div>
+
+        <!-- 頂部狀態列與音效開關 -->
+        <header class="w-full flex justify-between items-center mb-4 z-10">
+            <div class="flex items-center gap-2 bg-cream px-3.5 py-1.5 rounded-full border-2 border-peachLight/70 shadow-sm">
+                <span id="status-dot" class="w-2.5 h-2.5 rounded-full bg-mint animate-pulse"></span>
+                <span id="status-text" class="text-xs font-bold text-chocoLight tracking-wide">小熊值班中</span>
+            </div>
+            
+            <button id="test-sound-btn" class="flex items-center gap-1.5 bg-butter/60 hover:bg-butter active:scale-95 transition-all px-3.5 py-1.5 rounded-full text-xs font-bold text-choco shadow-sm cursor-pointer" title="試聽鬧鐘鈴聲">
+                <i data-lucide="volume-2" class="w-4 h-4 text-choco"></i>
+                <span>試聽鈴聲</span>
+            </button>
+        </header>
+
+        <!-- 可愛小熊 SVG 角色區 -->
+        <div id="bear-mascot" class="w-36 h-32 sm:w-40 sm:h-36 flex items-center justify-center my-1 animate-float z-10 transition-transform">
+            <svg viewBox="0 0 200 170" class="w-full h-full drop-shadow-md">
+                <!-- 鬧鐘小鈴鐺 (頂部) -->
+                <g id="alarm-bells">
+                    <path d="M55 38 C40 25, 25 40, 38 55 Z" fill="#FFB5A7" stroke="#5C4742" stroke-width="4" stroke-linejoin="round"/>
+                    <path d="M145 38 C160 25, 175 40, 162 55 Z" fill="#FFB5A7" stroke="#5C4742" stroke-width="4" stroke-linejoin="round"/>
+                    <!-- 鈴鐺小錘 -->
+                    <line x1="100" y1="22" x2="100" y2="35" stroke="#5C4742" stroke-width="4" stroke-linecap="round"/>
+                    <circle cx="100" cy="18" r="6" fill="#FFDAC1" stroke="#5C4742" stroke-width="3.5"/>
+                </g>
+
+                <!-- 左耳 -->
+                <circle cx="52" cy="58" r="22" fill="#D4A373" stroke="#5C4742" stroke-width="4"/>
+                <circle cx="52" cy="58" r="11" fill="#FCD5CE"/>
+
+                <!-- 右耳 -->
+                <circle cx="148" cy="58" r="22" fill="#D4A373" stroke="#5C4742" stroke-width="4"/>
+                <circle cx="148" cy="58" r="11" fill="#FCD5CE"/>
+
+                <!-- 小熊頭部 -->
+                <ellipse cx="100" cy="100" rx="64" ry="54" fill="#E6B88A" stroke="#5C4742" stroke-width="4"/>
+
+                <!-- 腮紅 -->
+                <ellipse cx="60" cy="108" rx="10" ry="6" fill="#FFB5A7" opacity="0.8"/>
+                <ellipse cx="140" cy="108" rx="10" ry="6" fill="#FFB5A7" opacity="0.8"/>
+
+                <!-- 眼睛 (預設微笑/睜開) -->
+                <g id="bear-eyes-normal">
+                    <circle cx="72" cy="92" r="6.5" fill="#5C4742"/>
+                    <circle cx="70" cy="90" r="2" fill="#FFFFFF"/>
+                    <circle cx="128" cy="92" r="6.5" fill="#5C4742"/>
+                    <circle cx="126" cy="90" r="2" fill="#FFFFFF"/>
+                </g>
+
+                <!-- 響鈴時的興奮眼睛 (預設隱藏) -->
+                <g id="bear-eyes-ringing" class="hidden">
+                    <path d="M64 95 L72 87 L80 95" fill="none" stroke="#5C4742" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M120 95 L128 87 L136 95" fill="none" stroke="#5C4742" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                </g>
+
+                <!-- 嘴巴周圍白色區塊 -->
+                <ellipse cx="100" cy="112" rx="22" ry="17" fill="#FFFDF7"/>
+
+                <!-- 鼻子 -->
+                <ellipse cx="100" cy="105" rx="7" ry="5" fill="#5C4742"/>
+
+                <!-- 嘴巴 -->
+                <path id="bear-mouth-normal" d="M92 115 Q100 122 108 115" fill="none" stroke="#5C4742" stroke-width="3.5" stroke-linecap="round"/>
+                <ellipse id="bear-mouth-ringing" cx="100" cy="117" rx="7" ry="6" fill="#FFB5A7" stroke="#5C4742" stroke-width="3" class="hidden"/>
+            </svg>
+        </div>
+
+        <!-- 即時數位時鐘顯示區 -->
+        <section class="w-full bg-cream rounded-3xl p-5 border-2 border-peachLight/60 shadow-inner flex flex-col items-center mb-6 z-10">
+            <div id="date-display" class="text-xs sm:text-sm font-bold text-chocoLight mb-1 tracking-wider">
+                載入日期中...
+            </div>
+            <div class="flex items-baseline gap-1.5">
+                <span id="clock-time" class="text-5xl sm:text-6xl font-bold tracking-tight text-choco">00:00</span>
+                <span id="clock-seconds" class="text-xl sm:text-2xl font-bold text-peach w-8">00</span>
+            </div>
+            <div id="next-alarm-badge" class="mt-2.5 text-xs font-bold bg-mint/50 text-choco px-3 py-1 rounded-full hidden flex items-center gap-1">
+                <i data-lucide="bell-ring" class="w-3.5 h-3.5"></i>
+                <span id="next-alarm-text">距離下次響鈴還有...</span>
+            </div>
+        </section>
+
+        <!-- 新增鬧鐘控制區 -->
+        <section class="w-full bg-peachLight/30 rounded-3xl p-4 sm:p-5 border-2 border-peachLight/60 mb-6 z-10">
+            <div class="flex items-center justify-between mb-3">
+                <span class="text-sm font-bold text-choco flex items-center gap-1.5">
+                    <i data-lucide="plus-circle" class="w-4 h-4 text-peach"></i>
+                    設定新鬧鐘
+                </span>
+                <!-- 旋律選擇 -->
+                <select id="melody-select" class="text-xs font-bold bg-white text-choco rounded-xl px-2.5 py-1.5 border border-peachLight outline-none cursor-pointer">
+                    <option value="twinkle">🎵 小星星變奏</option>
+                    <option value="morning">☀️ 晨間森林鳥鳴</option>
+                    <option value="candy">🍬 糖果屋八音盒</option>
+                </select>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-3">
+                <!-- 時間輸入框 -->
+                <div class="relative flex-1">
+                    <input type="time" id="alarm-time-input" value="07:30" required
+                        class="w-full bg-white text-choco font-bold text-xl sm:text-2xl px-4 py-2.5 rounded-2xl border-2 border-peachLight focus:border-peach outline-none text-center shadow-sm cursor-pointer">
+                </div>
+                
+                <!-- 標籤輸入框 -->
+                <input type="text" id="alarm-label-input" placeholder="備註 (如：起床吃早餐)" maxlength="15"
+                    class="flex-1 bg-white text-choco text-sm font-medium px-4 py-2.5 rounded-2xl border-2 border-peachLight focus:border-peach outline-none shadow-sm placeholder:text-chocoLight/50">
+            </div>
+
+            <button id="add-alarm-btn" class="w-full mt-3.5 bg-peach hover:bg-[#ff9f8e] active:scale-[0.98] transition-all text-white font-bold py-3 rounded-2xl shadow-[0_6px_0_#e08e7f] active:shadow-[0_2px_0_#e08e7f] active:translate-y-1 flex items-center justify-center gap-2 cursor-pointer">
+                <i data-lucide="alarm-clock-plus" class="w-5 h-5"></i>
+                <span>加入可愛鬧鐘</span>
+            </button>
+        </section>
+
+        <!-- 鬧鐘列表區 -->
+        <section class="w-full z-10">
+            <div class="flex items-center justify-between mb-3 px-1">
+                <h2 class="text-sm font-bold text-choco flex items-center gap-1.5">
+                    <i data-lucide="list-checks" class="w-4 h-4 text-chocoLight"></i>
+                    我的鬧鐘清單
+                </h2>
+                <span id="alarm-count" class="text-xs font-bold text-chocoLight bg-cream px-2.5 py-0.5 rounded-full border border-peachLight">0 個</span>
+            </div>
+
+            <!-- 鬧鐘項目容器 -->
+            <div id="alarms-list" class="space-y-3 max-h-56 overflow-y-auto pr-1">
+                <!-- 空狀態提示 -->
+                <div id="empty-state" class="text-center py-6 bg-cream/70 rounded-2xl border-2 border-dashed border-peachLight text-chocoLight text-sm">
+                    還沒有設定鬧鐘喔～<br>快讓小熊幫你記住重要時刻吧！🐻
+                </div>
+            </div>
+        </section>
+
+        <!-- 響鈴全螢幕覆蓋彈窗 (取代 alert/confirm) -->
+        <div id="ringing-modal" class="fixed inset-0 bg-choco/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+            <div class="bg-cream w-full max-w-sm rounded-[2.5rem] p-7 border-4 border-peach shadow-2xl flex flex-col items-center text-center animate-bounce">
+                <div class="w-20 h-20 bg-peachLight rounded-full flex items-center justify-center mb-4 animate-ring-shake">
+                    <i data-lucide="bell-ring" class="w-10 h-10 text-choco"></i>
+                </div>
+                <span class="text-xs font-bold uppercase tracking-widest text-peach bg-peachLight/40 px-3 py-1 rounded-full mb-2">時間到囉！</span>
+                <h3 id="ringing-time" class="text-5xl font-bold text-choco mb-2">07:30</h3>
+                <p id="ringing-label" class="text-base font-bold text-chocoLight mb-6">該起床伸懶腰啦！</p>
+                
+                <div class="flex gap-3 w-full">
+                    <button id="snooze-btn" class="flex-1 bg-mint hover:bg-[#9ee0c8] text-choco font-bold py-3.5 rounded-2xl shadow-[0_5px_0_#8cc7b1] active:translate-y-1 transition-all cursor-pointer">
+                        貪睡 5 分鐘
+                    </button>
+                    <button id="stop-alarm-btn" class="flex-1 bg-peach hover:bg-[#ff9f8e] text-white font-bold py-3.5 rounded-2xl shadow-[0_5px_0_#e08e7f] active:translate-y-1 transition-all cursor-pointer">
+                        我起床了！
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 輕量級提示訊息框 (Toast) -->
+        <div id="toast-box" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-choco text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-300 z-50 flex items-center gap-2">
+            <i data-lucide="sparkles" class="w-4 h-4 text-butter"></i>
+            <span id="toast-message">訊息提示</span>
+        </div>
+    </main>
+
+    <script>
+        // 初始化 Lucide 圖示
+        lucide.createIcons();
+
+        // 應用程式狀態管理
+        let alarms = JSON.parse(localStorage.getItem('cute_bear_alarms')) || [];
+        let isRinging = false;
+        let currentRingingAlarm = null;
+        let melodyLoop = null;
+        let synth = null;
+
+        // DOM 元素參考
+        const clockTimeEl = document.getElementById('clock-time');
+        const clockSecondsEl = document.getElementById('clock-seconds');
+        const dateDisplayEl = document.getElementById('date-display');
+        const alarmTimeInput = document.getElementById('alarm-time-input');
+        const alarmLabelInput = document.getElementById('alarm-label-input');
+        const melodySelect = document.getElementById('melody-select');
+        const addAlarmBtn = document.getElementById('add-alarm-btn');
+        const alarmsListEl = document.getElementById('alarms-list');
+        const emptyStateEl = document.getElementById('empty-state');
+        const alarmCountEl = document.getElementById('alarm-count');
+        const nextAlarmBadge = document.getElementById('next-alarm-badge');
+        const nextAlarmText = document.getElementById('next-alarm-text');
+        const testSoundBtn = document.getElementById('test-sound-btn');
+
+        // 響鈴視窗與角色動畫元素
+        const ringingModal = document.getElementById('ringing-modal');
+        const ringingTimeEl = document.getElementById('ringing-time');
+        const ringingLabelEl = document.getElementById('ringing-label');
+        const stopAlarmBtn = document.getElementById('stop-alarm-btn');
+        const snoozeBtn = document.getElementById('snooze-btn');
+        const bearMascot = document.getElementById('bear-mascot');
+        const bearEyesNormal = document.getElementById('bear-eyes-normal');
+        const bearEyesRinging = document.getElementById('bear-eyes-ringing');
+        const bearMouthNormal = document.getElementById('bear-mouth-normal');
+        const bearMouthRinging = document.getElementById('bear-mouth-ringing');
+
+        // 顯示自訂 Toast 訊息 (取代 alert)
+        function showToast(msg) {
+            const toastBox = document.getElementById('toast-box');
+            const toastMsg = document.getElementById('toast-message');
+            toastMsg.textContent = msg;
+            toastBox.classList.remove('opacity-0');
+            setTimeout(() => {
+                toastBox.classList.add('opacity-0');
+            }, 2500);
+        }
+
+        // 初始化 Tone.js 可愛合成器音效
+        async function initAudio() {
+            if (!synth) {
+                await Tone.start();
+                synth = new Tone.PolySynth(Tone.Synth, {
+                    oscillator: { type: 'triangle' },
+                    envelope: { attack: 0.02, decay: 0.2, sustain: 0.2, release: 0.8 }
+                }).toDestination();
+                synth.volume.value = -6;
+            }
+        }
+
+        // 旋律庫定義
+        const melodies = {
+            twinkle: [
+                { note: 'C5', dur: '8n', time: 0 },
+                { note: 'C5', dur: '8n', time: 0.3 },
+                { note: 'G5', dur: '8n', time: 0.6 },
+                { note: 'G5', dur: '8n', time: 0.9 },
+                { note: 'A5', dur: '8n', time: 1.2 },
+                { note: 'A5', dur: '8n', time: 1.5 },
+                { note: 'G5', dur: '4n', time: 1.8 }
+            ],
+            morning: [
+                { note: 'E5', dur: '16n', time: 0 },
+                { note: 'G5', dur: '16n', time: 0.15 },
+                { note: 'C6', dur: '8n', time: 0.3 },
+                { note: 'B5', dur: '16n', time: 0.6 },
+                { note: 'G5', dur: '16n', time: 0.75 },
+                { note: 'E5', dur: '4n', time: 0.9 }
+            ],
+            candy: [
+                { note: 'C5', dur: '16n', time: 0 },
+                { note: 'E5', dur: '16n', time: 0.2 },
+                { note: 'G5', dur: '16n', time: 0.4 },
+                { note: 'B5', dur: '16n', time: 0.6 },
+                { note: 'C6', dur: '8n', time: 0.8 },
+                { note: 'G5', dur: '8n', time: 1.1 }
+            ]
+        };
+
+        // 播放單次旋律
+        async function playMelodyOnce(type = 'twinkle') {
+            try {
+                await initAudio();
+                const seq = melodies[type] || melodies.twinkle;
+                const now = Tone.now();
+                seq.forEach(item => {
+                    synth.triggerAttackRelease(item.note, item.dur, now + item.time);
+                });
+            } catch (e) {
+                console.warn('音訊播放需要使用者先與頁面互動', e);
+            }
+        }
+
+        // 持續循環播放鬧鐘鈴聲
+        async function startAlarmSound(type) {
+            await playMelodyOnce(type);
+            melodyLoop = setInterval(() => {
+                playMelodyOnce(type);
+            }, 2400);
+        }
+
+        // 停止鈴聲
+        function stopAlarmSound() {
+            if (melodyLoop) {
+                clearInterval(melodyLoop);
+                melodyLoop = null;
+            }
+        }
+
+        // 切換小熊表情動畫
+        function setBearRingingState(ringing) {
+            if (ringing) {
+                bearMascot.classList.remove('animate-float');
+                bearMascot.classList.add('animate-ring-shake');
+                bearEyesNormal.classList.add('hidden');
+                bearEyesRinging.classList.remove('hidden');
+                bearMouthNormal.classList.add('hidden');
+                bearMouthRinging.classList.remove('hidden');
+            } else {
+                bearMascot.classList.add('animate-float');
+                bearMascot.classList.remove('animate-ring-shake');
+                bearEyesNormal.classList.remove('hidden');
+                bearEyesRinging.classList.add('hidden');
+                bearMouthNormal.classList.remove('hidden');
+                bearMouthRinging.classList.add('hidden');
+            }
+        }
+
+        // 觸發鬧鐘響鈴
+        function triggerAlarm(alarm) {
+            if (isRinging) return;
+            isRinging = true;
+            currentRingingAlarm = alarm;
+
+            ringingTimeEl.textContent = alarm.time;
+            ringingLabelEl.textContent = alarm.label || '小熊提醒你時間到囉！';
+            ringingModal.classList.remove('hidden');
+            setBearRingingState(true);
+            startAlarmSound(alarm.melody);
+        }
+
+        // 關閉響鈴視窗
+        function dismissAlarm(snooze = false) {
+            isRinging = false;
+            stopAlarmSound();
+            ringingModal.classList.add('hidden');
+            setBearRingingState(false);
+
+            if (currentRingingAlarm) {
+                if (snooze) {
+                    // 計算 5 分鐘後的時間
+                    const now = new Date();
+                    now.setMinutes(now.getMinutes() + 5);
+                    const snoozeTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+                    
+                    alarms.push({
+                        id: Date.now(),
+                        time: snoozeTime,
+                        label: `💤 貪睡：${currentRingingAlarm.label || '再睡一下'}`,
+                        melody: currentRingingAlarm.melody,
+                        enabled: true,
+                        triggeredToday: false
+                    });
+                    showToast(`已設定 5 分鐘後 (${snoozeTime}) 再次提醒！`);
+                } else {
+                    // 標記今日已觸發，避免同一分鐘內重複響鈴
+                    const target = alarms.find(a => a.id === currentRingingAlarm.id);
+                    if (target) {
+                        target.triggeredToday = true;
+                    }
+                    showToast('早安！祝你有美好的一天 ☀️');
+                }
+                saveAndRenderAlarms();
+            }
+            currentRingingAlarm = null;
+        }
+
+        // 更新時鐘與檢查鬧鐘
+        function updateClock() {
+            const now = new Date();
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            const seconds = String(now.getSeconds()).padStart(2, '0');
+            const currentHM = `${hours}:${minutes}`;
+
+            clockTimeEl.textContent = currentHM;
+            clockSecondsEl.textContent = seconds;
+
+            // 格式化中文日期與星期
+            const weekDays = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
+            dateDisplayEl.textContent = `${now.getFullYear()}年 ${now.getMonth() + 1}月 ${now.getDate()}日 ・ ${weekDays[now.getDay()]}`;
+
+            // 每分鐘的第 00 秒檢查是否觸發鬧鐘
+            if (seconds === '00') {
+                alarms.forEach(alarm => {
+                    if (alarm.enabled && alarm.time === currentHM && !alarm.triggeredToday) {
+                        triggerAlarm(alarm);
+                    } else if (alarm.time !== currentHM) {
+                        alarm.triggeredToday = false;
+                    }
+                });
+            }
+
+            updateNextAlarmCountdown(now);
+        }
+
+        // 計算最近一個開啟的鬧鐘倒數提示
+        function updateNextAlarmCountdown(now) {
+            const enabledAlarms = alarms.filter(a => a.enabled);
+            if (enabledAlarms.length === 0) {
+                nextAlarmBadge.classList.add('hidden');
+                return;
+            }
+
+            let minDiffMs = Infinity;
+            enabledAlarms.forEach(alarm => {
+                const [h, m] = alarm.time.split(':').map(Number);
+                const target = new Date(now);
+                target.setHours(h, m, 0, 0);
+                if (target <= now) {
+                    target.setDate(target.getDate() + 1);
+                }
+                const diff = target - now;
+                if (diff < minDiffMs) minDiffMs = diff;
+            });
+
+            if (minDiffMs !== Infinity) {
+                const diffHrs = Math.floor(minDiffMs / (1000 * 60 * 60));
+                const diffMins = Math.floor((minDiffMs % (1000 * 60 * 60)) / (1000 * 60));
+                nextAlarmBadge.classList.remove('hidden');
+                nextAlarmText.textContent = diffHrs > 0 
+                    ? `距離下次響鈴還有 ${diffHrs} 小時 ${diffMins} 分` 
+                    : `距離下次響鈴還有 ${diffMins + 1} 分鐘`;
+            }
+        }
+
+        // 儲存並重新渲染鬧鐘清單
+        function saveAndRenderAlarms() {
+            // 依時間排序
+            alarms.sort((a, b) => a.time.localeCompare(b.time));
+            localStorage.setItem('cute_bear_alarms', JSON.stringify(alarms));
+            renderAlarms();
+        }
+
+        // 渲染鬧鐘卡片列表
+        function renderAlarms() {
+            alarmCountEl.textContent = `${alarms.length} 個`;
+            
+            if (alarms.length === 0) {
+                emptyStateEl.classList.remove('hidden');
+                alarmsListEl.innerHTML = '';
+                alarmsListEl.appendChild(emptyStateEl);
+                return;
+            }
+
+            emptyStateEl.classList.add('hidden');
+            alarmsListEl.innerHTML = '';
+
+            const melodyIcons = { twinkle: '🎵', morning: '☀️', candy: '🍬' };
+
+            alarms.forEach(alarm => {
+                const card = document.createElement('div');
+                card.className = `flex items-center justify-between p-3.5 rounded-2xl border-2 transition-all ${
+                    alarm.enabled 
+                    ? 'bg-white border-peachLight shadow-sm' 
+                    : 'bg-cream/60 border-transparent opacity-60'
+                }`;
+
+                card.innerHTML = `
+                    <div class="flex flex-col">
+                        <div class="flex items-baseline gap-2">
+                            <span class="text-2xl font-bold text-choco">${alarm.time}</span>
+                            <span class="text-xs bg-butter/60 px-2 py-0.5 rounded-full font-bold text-chocoLight">
+                                ${melodyIcons[alarm.melody] || '🎵'}
+                            </span>
+                        </div>
+                        <span class="text-xs font-medium text-chocoLight mt-0.5">${alarm.label || '可愛提醒'}</span>
+                    </div>
+
+                    <div class="flex items-center gap-2.5">
+                        <!-- 可愛開關 Toggle -->
+                        <button onclick="toggleAlarm(${alarm.id})" class="w-12 h-7 rounded-full p-1 transition-colors cursor-pointer ${
+                            alarm.enabled ? 'bg-mint' : 'bg-gray-300'
+                        }" aria-label="切換鬧鐘開關">
+                            <div class="w-5 h-5 bg-white rounded-full shadow-md transform transition-transform ${
+                                alarm.enabled ? 'translate-x-5' : 'translate-x-0'
+                            }"></div>
+                        </button>
+
+                        <!-- 刪除按鈕 -->
+                        <button onclick="deleteAlarm(${alarm.id})" class="p-2 text-chocoLight hover:text-peach hover:bg-peachLight/30 rounded-xl transition-colors cursor-pointer" title="刪除鬧鐘">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                `;
+                alarmsListEl.appendChild(card);
+            });
+
+            // 重新初始化動態加入的圖示
+            lucide.createIcons();
+        }
+
+        // 切換鬧鐘啟用狀態
+        window.toggleAlarm = async function(id) {
+            await initAudio();
+            const alarm = alarms.find(a => a.id === id);
+            if (alarm) {
+                alarm.enabled = !alarm.enabled;
+                alarm.triggeredToday = false;
+                saveAndRenderAlarms();
+                showToast(alarm.enabled ? `已開啟 ${alarm.time} 鬧鐘` : `已暫停 ${alarm.time} 鬧鐘`);
+            }
+        };
+
+        // 刪除鬧鐘
+        window.deleteAlarm = function(id) {
+            alarms = alarms.filter(a => a.id !== id);
+            saveAndRenderAlarms();
+            showToast('已刪除鬧鐘 🗑️');
+        };
+
+        // 事件監聽器綁定
+        addAlarmBtn.addEventListener('click', async () => {
+            await initAudio();
+            const timeVal = alarmTimeInput.value;
+            if (!timeVal) {
+                showToast('請先選擇鬧鐘時間喔！');
+                return;
+            }
+
+            const newAlarm = {
+                id: Date.now(),
+                time: timeVal,
+                label: alarmLabelInput.value.trim() || '小熊叫你起床啦',
+                melody: melodySelect.value,
+                enabled: true,
+                triggeredToday: false
+            };
+
+            alarms.push(newAlarm);
+            alarmLabelInput.value = '';
+            saveAndRenderAlarms();
+            showToast(`成功設定 ${timeVal} 的可愛鬧鐘！🐻`);
+        });
+
+        testSoundBtn.addEventListener('click', () => {
+            playMelodyOnce(melodySelect.value);
+            showToast('正在播放預覽鈴聲 🎶');
+        });
+
+        stopAlarmBtn.addEventListener('click', () => dismissAlarm(false));
+        snoozeBtn.addEventListener('click', () => dismissAlarm(true));
+
+        // 啟動應用程式
+        renderAlarms();
+        updateClock();
+        setInterval(updateClock, 1000);
+    </script>
+</body>
+</html>
